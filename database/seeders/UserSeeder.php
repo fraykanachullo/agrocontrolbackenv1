@@ -25,6 +25,8 @@ class UserSeeder extends Seeder
 
         $admin = User::where('email', 'admin@agrocontrol.com')->first();
         $admin->update(['tenant_id' => $admin->id]);
+        // Dueño de la plataforma: entra al panel /admin.
+        $admin->forceFill(['es_superadmin' => true])->save();
 
         User::firstOrCreate(
             ['email' => 'agricultor@test.com'],

@@ -17,9 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant.active' => \App\Http\Middleware\EnsureTenantIsActive::class,
             'subscription.plan' => \App\Http\Middleware\CheckSubscriptionPlan::class,
+            'registrar.dispositivo' => \App\Http\Middleware\RegistrarDispositivo::class,
         ]);
 
         $middleware->group('auth.tenant', [
+            \App\Http\Middleware\EnsureUserIsNotSuspended::class,
             \App\Http\Middleware\EnsureTenantIsActive::class,
         ]);
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ActividadDiaria;
 use App\Models\Campana;
 use App\Models\CosechaEnvio;
+use App\Models\SyncRechazo;
 use App\Models\TransaccionFinanciera;
 use App\Repositories\Contracts\ActividadRepositoryInterface;
 use App\Repositories\Contracts\CampanaRepositoryInterface;
@@ -12,6 +13,7 @@ use App\Repositories\Contracts\CosechaEnvioRepositoryInterface;
 use App\Repositories\Contracts\EvidenciaRepositoryInterface;
 use App\Repositories\Contracts\TransaccionRepositoryInterface;
 use App\Services\CosechaEnvioService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -63,6 +65,7 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'error' => $e->getMessage(),
                 ];
+                $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
         }
 
@@ -100,6 +103,7 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'error' => $e->getMessage(),
                 ];
+                $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
         }
 
@@ -143,6 +147,7 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'error' => $e->getMessage(),
                 ];
+                $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
         }
 
@@ -216,6 +221,7 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'error' => $e->getMessage(),
                 ];
+                $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
         }
 
@@ -311,10 +317,33 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'error' => $e->getMessage(),
                 ];
+                $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
         }
 
         return compact('confirmados', 'rechazados');
+    }
+
+    /**
+     * Guarda el rechazo para el panel de salud. Los errores de base de datos traen
+     * el SQL con sus valores (montos), así que en ese caso solo se guarda el código.
+     */
+    private function registrarRechazo(int $userId, string $tipo, ?string $uuidLocal, \Throwable $e): void
+    {
+        try {
+            $error = $e instanceof QueryException
+                ? 'Error de base de datos (SQLSTATE ' . ($e->errorInfo[0] ?? $e->getCode()) . ')'
+                : $e->getMessage();
+
+            SyncRechazo::create([
+                'user_id' => $userId,
+                'tipo' => $tipo,
+                'uuid_local' => $uuidLocal !== null ? mb_substr($uuidLocal, 0, 100) : null,
+                'error' => mb_substr($error ?: get_class($e), 0, 500),
+            ]);
+        } catch (\Throwable) {
+            // El registro de salud nunca debe romper la sincronización.
+        }
     }
 
     public function pull(int $userId, $since): array

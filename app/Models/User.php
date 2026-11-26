@@ -3,16 +3,22 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, HasApiTokens;
 
+    /**
+     * es_superadmin, suspendido_en y motivo_suspension NO son asignables en masa:
+     * solo el panel (con forceFill) o el seeder pueden cambiarlos.
+     */
     protected $fillable = [
         'name',
         'nombre_completo',
@@ -38,11 +44,36 @@ class User extends Authenticatable
             'password' => 'hashed',
             'fecha_inicio_suscripcion' => 'datetime',
             'fecha_fin_suscripcion' => 'datetime',
+            'es_superadmin' => 'boolean',
+            'suspendido_en' => 'datetime',
         ];
     }
 
     public function campanas()
     {
         return $this->hasMany(Campana::class);
+    }
+
+    public function dispositivos()
+    {
+        return $this->hasMany(Dispositivo::class);
+    }
+
+    public function syncRechazos()
+    {
+        return $this->hasMany(SyncRechazo::class);
+    }
+
+    public function estaSuspendido(): bool
+    {
+        return $this->suspendido_en !== null;
+    }
+
+    /** Solo superadmins activos entran al panel /admin. */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin'
+            && $this->es_superadmin
+            && ! $this->estaSuspendido();
     }
 }

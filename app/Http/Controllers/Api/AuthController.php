@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureUserIsNotSuspended;
 use App\Http\Requests\Api\V1\ForgotPasswordRequest;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
@@ -46,6 +47,10 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'correo_electronico' => ['Las credenciales son incorrectas.'],
             ]);
+        }
+
+        if (isset($result['suspendido'])) {
+            return EnsureUserIsNotSuspended::respuesta();
         }
 
         return response()->json([

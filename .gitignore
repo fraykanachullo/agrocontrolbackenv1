@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Recursos de Filament: se regeneran con "php artisan filament:upgrade" (composer install)
+/public/css/filament
+/public/js/filament

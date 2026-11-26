@@ -43,6 +43,10 @@ class AuthService
             return ['error' => true];
         }
 
+        if ($user->estaSuspendido()) {
+            return ['suspendido' => true];
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return [
