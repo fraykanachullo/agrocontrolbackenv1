@@ -24,7 +24,24 @@ class SyncRechazoResource extends Resource
 
     protected static ?string $pluralModelLabel = 'rechazos de sincronización';
 
+    protected static ?string $navigationLabel = 'Rechazos de sync';
+
+    protected static ?string $activeNavigationIcon = 'heroicon-s-exclamation-triangle';
+
     protected static ?int $navigationSort = 3;
+
+    public const TIPOS = [
+        'syncCampanas' => 'Campañas',
+        'syncActividades' => 'Actividades',
+        'syncTransacciones' => 'Movimientos',
+        'syncCosechas' => 'Cosechas',
+        'liquidarCosechas' => 'Liquidaciones',
+    ];
+
+    public static function getBreadcrumb(): string
+    {
+        return 'Rechazos de sincronización';
+    }
 
     public static function getNavigationBadge(): ?string
     {
@@ -43,11 +60,20 @@ class SyncRechazoResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('user'))
             ->defaultSort('created_at', 'desc')
+            ->emptyStateIcon('heroicon-o-check-badge')
+            ->emptyStateHeading('Sin rechazos')
+            ->emptyStateDescription('El servidor aceptó todos los registros sincronizados en este periodo.')
             ->columns([
-                TextColumn::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i')->sortable(),
-                TextColumn::make('user.email')->label('Usuario')->searchable(),
-                TextColumn::make('tipo')->label('Tipo')->badge(),
-                TextColumn::make('error')->label('Motivo')->limit(80)->tooltip(fn (SyncRechazo $r) => $r->error)->searchable(),
+                TextColumn::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i')->sortable()
+                    ->description(fn (SyncRechazo $r) => $r->created_at?->copy()->locale('es')->diffForHumans()),
+                TextColumn::make('user.name')->label('Cliente')->weight('semibold')
+                    ->description(fn (SyncRechazo $r) => $r->user?->email)
+                    ->searchable(['name', 'email'])
+                    ->url(fn (SyncRechazo $r) => $r->user ? UserResource::getUrl('view', ['record' => $r->user]) : null),
+                TextColumn::make('tipo')->label('Tipo')->badge()->color('gray')
+                    ->formatStateUsing(fn (string $state) => self::TIPOS[$state] ?? $state),
+                TextColumn::make('error')->label('Motivo')->limit(80)->tooltip(fn (SyncRechazo $r) => $r->error)
+                    ->color('danger')->icon('heroicon-m-x-circle')->iconColor('danger')->wrap()->searchable(),
                 TextColumn::make('uuid_local')->label('UUID local')->copyable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
@@ -55,13 +81,7 @@ class SyncRechazoResource extends Resource
                     ->label('Últimas 24 h')
                     ->default()
                     ->query(fn (Builder $query) => $query->where('created_at', '>=', now()->subDay())),
-                SelectFilter::make('tipo')->options([
-                    'syncCampanas' => 'Campañas',
-                    'syncActividades' => 'Actividades',
-                    'syncTransacciones' => 'Transacciones',
-                    'syncCosechas' => 'Cosechas',
-                    'liquidarCosechas' => 'Liquidaciones',
-                ]),
+                SelectFilter::make('tipo')->label('Tipo')->options(self::TIPOS),
             ]);
     }
 

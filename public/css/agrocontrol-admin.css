@@ -1,0 +1,396 @@
+/*
+ * AgroControl · Panel de superadministración
+ * Misma identidad que la app móvil: menta #20E3B2, ámbar #FBBF24,
+ * superficies verde-noche y tipografías Plus Jakarta Sans + Space Grotesk.
+ * CSS plano sobre Filament 3 (sin compilar tema).
+ */
+
+:root {
+    --ac-menta: 32 227 178;
+    --ac-menta-claro: 78 254 179;
+    --ac-ambar: 251 191 36;
+    --ac-tinta: 4 18 13;
+    --ac-radio: 1rem;
+    --ac-titulos: 'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Fondo ---------- */
+.fi-body {
+    background-color: rgb(246 249 247);
+    background-image:
+        radial-gradient(60rem 30rem at 85% -10%, rgb(var(--ac-menta) / 0.10), transparent 60%),
+        radial-gradient(40rem 24rem at -10% 110%, rgb(var(--ac-ambar) / 0.06), transparent 60%);
+    background-attachment: fixed;
+}
+
+.dark .fi-body {
+    background-color: rgb(1 10 6);
+    background-image:
+        radial-gradient(60rem 30rem at 85% -10%, rgb(var(--ac-menta) / 0.09), transparent 60%),
+        radial-gradient(40rem 24rem at -10% 110%, rgb(var(--ac-ambar) / 0.05), transparent 60%);
+}
+
+/* ---------- Tipografía ---------- */
+.fi-header-heading,
+.fi-section-header-heading,
+.fi-modal-heading,
+.fi-simple-header-heading,
+.fi-wi-stats-overview-stat-value,
+.fi-ta-header-heading,
+.ac-titulo {
+    font-family: var(--ac-titulos);
+    letter-spacing: -0.02em;
+}
+
+.fi-header-heading {
+    font-weight: 700;
+}
+
+.fi-header-subheading {
+    margin-top: 0.35rem;
+}
+
+/* ---------- Marca ---------- */
+.ac-marca {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 100%;
+}
+
+.ac-marca__icono {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.7rem;
+    box-shadow: 0 0 0 1px rgb(var(--ac-menta) / 0.25), 0 8px 24px -8px rgb(var(--ac-menta) / 0.55);
+}
+
+.ac-marca__texto {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+}
+
+.ac-marca__nombre {
+    font-family: var(--ac-titulos);
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -0.03em;
+    color: rgb(3 14 9);
+}
+
+.dark .ac-marca__nombre {
+    color: rgb(242 245 243);
+}
+
+.ac-marca__chip {
+    margin-top: 0.2rem;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(11 143 112);
+}
+
+.dark .ac-marca__chip {
+    color: rgb(var(--ac-menta));
+}
+
+/* ---------- Barra lateral ---------- */
+.fi-sidebar-header {
+    box-shadow: none !important;
+}
+
+@media (min-width: 1024px) {
+    .fi-sidebar {
+        border-inline-end: 1px solid rgb(3 14 9 / 0.06);
+    }
+
+    .dark .fi-sidebar {
+        background: linear-gradient(180deg, rgb(5 20 14 / 0.85), rgb(1 10 6 / 0.6)) !important;
+        border-inline-end-color: rgb(var(--ac-menta) / 0.08);
+    }
+
+    .dark .fi-sidebar-header {
+        background: transparent !important;
+        --tw-ring-color: transparent !important;
+    }
+}
+
+.fi-sidebar-group-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.fi-sidebar-item-button {
+    border-radius: 0.75rem !important;
+    position: relative;
+}
+
+.fi-sidebar-item-active > .fi-sidebar-item-button {
+    background: rgb(var(--ac-menta) / 0.12) !important;
+}
+
+.fi-sidebar-item-active > .fi-sidebar-item-button::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -0.75rem;
+    top: 0.45rem;
+    bottom: 0.45rem;
+    width: 3px;
+    border-radius: 9999px;
+    background: rgb(var(--ac-menta));
+    box-shadow: 0 0 12px rgb(var(--ac-menta) / 0.7);
+}
+
+/* Aviso de privacidad al pie de la barra lateral */
+.ac-privacidad {
+    display: flex;
+    gap: 0.65rem;
+    margin: 0 1rem 1rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 0.85rem;
+    background: rgb(var(--ac-menta) / 0.07);
+    border: 1px solid rgb(var(--ac-menta) / 0.16);
+}
+
+.ac-privacidad__icono {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+    color: rgb(11 143 112);
+}
+
+.dark .ac-privacidad__icono {
+    color: rgb(var(--ac-menta));
+}
+
+.ac-privacidad__titulo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: rgb(3 14 9);
+}
+
+.dark .ac-privacidad__titulo {
+    color: rgb(242 245 243);
+}
+
+.ac-privacidad__texto {
+    margin-top: 0.15rem;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: rgb(86 105 95);
+}
+
+.dark .ac-privacidad__texto {
+    color: rgb(163 184 174);
+}
+
+.fi-sidebar:not(.fi-sidebar-open) .ac-privacidad {
+    display: none;
+}
+
+/* ---------- Barra superior ---------- */
+.dark .fi-topbar > nav {
+    background: rgb(1 10 6 / 0.72) !important;
+    backdrop-filter: blur(14px);
+    --tw-ring-color: rgb(var(--ac-menta) / 0.08) !important;
+}
+
+.fi-topbar > nav {
+    backdrop-filter: blur(14px);
+}
+
+/* ---------- Tarjetas, secciones y tablas ---------- */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-wi-chart > .fi-section,
+.fi-in-repeatable-item,
+.fi-modal-window {
+    border-radius: var(--ac-radio) !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background: linear-gradient(180deg, rgb(13 31 23 / 0.92), rgb(9 27 20 / 0.92)) !important;
+    --tw-ring-color: rgb(var(--ac-menta) / 0.09) !important;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.8);
+}
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    box-shadow: 0 1px 2px rgb(3 14 9 / 0.04), 0 12px 32px -20px rgb(3 14 9 / 0.18);
+}
+
+/* Estadísticas */
+.fi-wi-stats-overview-stat {
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px);
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-weight: 700;
+    font-size: 2rem !important;
+}
+
+.fi-wi-stats-overview-stat-label {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* Tablas */
+.fi-ta-header-cell-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.dark .fi-ta-header-cell,
+.dark .fi-ta-header-toolbar {
+    background: rgb(5 20 14 / 0.6);
+}
+
+.dark .fi-ta-row:hover > td {
+    background: rgb(var(--ac-menta) / 0.04);
+}
+
+.fi-ta-empty-state-icon-ctn {
+    background: rgb(var(--ac-menta) / 0.12) !important;
+}
+
+/* Insignias más finas */
+.fi-badge {
+    border-radius: 9999px !important;
+    font-weight: 600;
+}
+
+/* ---------- Botones primarios: tinta oscura sobre menta (contraste AA) ---------- */
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined) {
+    background: rgb(var(--ac-menta));
+    color: rgb(var(--ac-tinta));
+    box-shadow: 0 8px 22px -10px rgb(var(--ac-menta) / 0.8);
+}
+
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined):hover {
+    background: rgb(var(--ac-menta-claro));
+}
+
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined) .fi-btn-icon,
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined) .fi-btn-label {
+    color: rgb(var(--ac-tinta));
+}
+
+/* ---------- Inicio de sesión ---------- */
+.fi-simple-layout {
+    background:
+        radial-gradient(50rem 28rem at 50% -10%, rgb(var(--ac-menta) / 0.18), transparent 65%),
+        linear-gradient(rgb(var(--ac-menta) / 0.05) 1px, transparent 1px) 0 0 / 44px 44px,
+        linear-gradient(90deg, rgb(var(--ac-menta) / 0.05) 1px, transparent 1px) 0 0 / 44px 44px;
+}
+
+.fi-simple-main {
+    border-radius: 1.5rem !important;
+    backdrop-filter: blur(12px);
+}
+
+.dark .fi-simple-main {
+    background: rgb(9 27 20 / 0.85) !important;
+    --tw-ring-color: rgb(var(--ac-menta) / 0.14) !important;
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(var(--ac-menta) / 0.08);
+}
+
+.ac-login-sub {
+    margin-top: -0.75rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: rgb(86 105 95);
+}
+
+.dark .ac-login-sub {
+    color: rgb(163 184 174);
+}
+
+/* ---------- Página de inicio ---------- */
+.ac-saludo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem 1.75rem;
+    border-radius: 1.25rem;
+    background:
+        radial-gradient(30rem 12rem at 100% 0%, rgb(var(--ac-menta) / 0.22), transparent 70%),
+        linear-gradient(135deg, rgb(13 31 23), rgb(5 20 14));
+    border: 1px solid rgb(var(--ac-menta) / 0.14);
+    color: rgb(242 245 243);
+    box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.7);
+}
+
+.ac-saludo__fecha {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--ac-menta));
+}
+
+.ac-saludo__titulo {
+    margin-top: 0.35rem;
+    font-family: var(--ac-titulos);
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.ac-saludo__texto {
+    margin-top: 0.3rem;
+    font-size: 0.9rem;
+    color: rgb(163 184 174);
+}
+
+.ac-saludo__estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: rgb(var(--ac-menta) / 0.12);
+    border: 1px solid rgb(var(--ac-menta) / 0.25);
+    color: rgb(var(--ac-menta-claro));
+}
+
+.ac-saludo__estado--alerta {
+    background: rgb(251 113 133 / 0.12);
+    border-color: rgb(251 113 133 / 0.3);
+    color: rgb(253 164 175);
+}
+
+.ac-punto {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: currentColor;
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.06), 0 0 10px currentColor;
+}
+
+/* ---------- Ficha de cliente ---------- */
+.ac-cifra,
+.ac-cifra * {
+    font-family: var(--ac-titulos);
+    font-size: 1.6rem !important;
+    line-height: 2rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}

@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Filament\Resources\UserResource\Pages\ViewUser;
+use App\Filament\Resources\UserResource\RelationManagers\AuditoriaRelationManager;
 use App\Models\AdminAuditoria;
 use App\Models\Campana;
 use App\Models\Dispositivo;
@@ -57,14 +60,172 @@ class PanelSuperadminTest extends TestCase
         $this->get('/admin/sync-rechazos')->assertOk();
     }
 
-    public function test_el_resumen_del_inicio_carga(): void
+    public function test_el_inicio_muestra_saludo_indicadores_y_graficos(): void
     {
         $this->actingAs($this->superadmin());
-        SyncRechazo::create(['user_id' => $this->agricultor()->id, 'tipo' => 'syncCampanas', 'error' => 'x']);
+        $user = $this->agricultor();
+        Campana::factory()->create(['user_id' => $user->id, 'tenant_id' => $user->id, 'extension' => 3, 'tipo_extension' => 'hectarea', 'estado' => 'activa']);
+        SyncRechazo::create(['user_id' => $user->id, 'tipo' => 'syncCampanas', 'error' => 'x']);
 
-        Livewire::test(\App\Filament\Widgets\SaludGeneral::class)
+        $this->get('/admin')->assertOk()->assertSee('AgroControl')->assertSee('Modo privacidad');
+
+        Livewire::test(\App\Filament\Widgets\Bienvenida::class)
             ->assertOk()
-            ->assertSee('Rechazos en 24 h');
+            ->assertSee('3.0 ha gestionadas')
+            ->assertSee('1 rechazo de sincronización en 24 h');
+
+        Livewire::test(\App\Filament\Widgets\IndicadoresClave::class)
+            ->assertOk()
+            ->assertSee('Rechazos en 24 h')
+            ->assertSee('Revisar en Salud técnica');
+
+        Livewire::test(\App\Filament\Widgets\AltasClientesChart::class)->assertOk();
+        Livewire::test(\App\Filament\Widgets\RechazosChart::class)->assertOk();
+    }
+
+    public function test_series_por_dia_cuentan_en_hora_de_peru(): void
+    {
+        // 03:00 UTC del día 25 todavía es el día 24 en Lima (UTC-5).
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-25 12:00:00', 'UTC'));
+        SyncRechazo::create(['user_id' => $this->agricultor()->id, 'tipo' => 'x', 'error' => 'x'])
+            ->forceFill(['created_at' => '2026-11-25 03:00:00'])->save();
+
+        $serie = \App\Filament\Support\Metricas::porDia(SyncRechazo::query(), 'created_at', 3);
+
+        $this->assertSame(['2026-11-23' => 0, '2026-11-24' => 1, '2026-11-25' => 0], $serie);
+    }
+
+    public function test_clientes_que_requieren_atencion(): void
+    {
+        $this->actingAs($this->superadmin());
+
+        $suspendido = $this->agricultor();
+        $suspendido->forceFill(['suspendido_en' => now(), 'motivo_suspension' => 'x'])->save();
+
+        $vencido = $this->agricultor(['plan_suscripcion' => 'premium', 'fecha_fin_suscripcion' => now()->subDay()]);
+
+        $conRechazos = $this->agricultor();
+        SyncRechazo::create(['user_id' => $conRechazos->id, 'tipo' => 'syncCampanas', 'error' => 'x']);
+
+        $inactivo = $this->agricultor();
+        Dispositivo::create(['user_id' => $inactivo->id, 'ultimo_contacto' => now()->subDays(10)]);
+
+        $sano = $this->agricultor(['plan_suscripcion' => 'gratuito']);
+        Dispositivo::create(['user_id' => $sano->id, 'ultimo_contacto' => now()]);
+
+        Livewire::test(\App\Filament\Widgets\ClientesQueRequierenAtencion::class)
+            ->set('tableRecordsPerPage', 25)
+            ->assertCanSeeTableRecords([$suspendido, $vencido, $conRechazos, $inactivo])
+            ->assertCanNotSeeTableRecords([$sano])
+            ->assertSee('Suspendido')
+            ->assertSee('Plan vencido')
+            ->assertSee('1 rechazos en 24 h')
+            ->assertSee('Sin sincronizar +7 días');
+    }
+
+    public function test_premium_por_vencer(): void
+    {
+        $this->actingAs($this->superadmin());
+        $pronto = $this->agricultor(['plan_suscripcion' => 'premium', 'fecha_fin_suscripcion' => now()->addDays(5)]);
+        $lejos = $this->agricultor(['plan_suscripcion' => 'premium', 'fecha_fin_suscripcion' => now()->addDays(60)]);
+
+        Livewire::test(\App\Filament\Widgets\PlanesPorVencer::class)
+            ->assertCanSeeTableRecords([$pronto])
+            ->assertCanNotSeeTableRecords([$lejos]);
+    }
+
+    // ---------- Ficha del cliente ----------
+
+    public function test_ficha_del_cliente_con_cifras_y_sin_montos(): void
+    {
+        $admin = $this->superadmin();
+        $user = $this->agricultor(['plan_suscripcion' => 'gratuito']);
+        $campana = Campana::factory()->create(['user_id' => $user->id, 'tenant_id' => $user->id, 'extension' => 4, 'tipo_extension' => 'hectarea']);
+        \App\Models\TransaccionFinanciera::factory()->create(['campana_id' => $campana->id, 'monto' => 98765.43]);
+
+        $this->actingAs($admin)
+            ->get(UserResource::getUrl('view', ['record' => $user]))
+            ->assertOk()
+            ->assertSee($user->email)
+            ->assertSee('Uso de la app')
+            ->assertSee('4.00 ha')
+            ->assertDontSee('98765')
+            ->assertDontSee('98,765');
+    }
+
+    public function test_la_ficha_conserva_las_cifras_tras_abrir_una_accion(): void
+    {
+        $this->actingAs($this->superadmin());
+        $user = $this->agricultor();
+        Campana::factory()->create(['user_id' => $user->id, 'tenant_id' => $user->id, 'extension' => 4, 'tipo_extension' => 'hectarea']);
+
+        Livewire::test(ViewUser::class, ['record' => $user->getKey()])
+            ->assertSee('4.00 ha')
+            ->mountAction('cambiarPlan')
+            ->assertSee('4.00 ha')
+            ->callMountedAction()
+            ->assertSee('4.00 ha');
+    }
+
+    public function test_acciones_desde_la_ficha_quedan_en_la_auditoria(): void
+    {
+        $admin = $this->superadmin();
+        $user = $this->agricultor(['plan_suscripcion' => 'gratuito']);
+        $this->actingAs($admin);
+
+        Livewire::test(ViewUser::class, ['record' => $user->getKey()])
+            ->assertActionVisible('suspender')
+            ->assertActionHidden('reactivar')
+            ->callAction('cambiarPlan', data: ['plan' => 'premium', 'fecha_fin_suscripcion' => now()->addYear()->toDateString()])
+            ->assertHasNoActionErrors()
+            ->callAction('suspender', data: ['motivo' => 'Pruebas'])
+            ->assertHasNoActionErrors()
+            ->assertActionHidden('suspender')
+            ->assertActionVisible('reactivar');
+
+        $this->assertSame('premium', $user->fresh()->plan_suscripcion);
+        $this->assertTrue($user->fresh()->estaSuspendido());
+        $this->assertSame(['cambiar_plan', 'suspender'], AdminAuditoria::orderBy('id')->pluck('accion')->all());
+
+        Livewire::test(AuditoriaRelationManager::class, ['ownerRecord' => $user, 'pageClass' => ViewUser::class])
+            ->assertOk()
+            ->assertSee('Gratuito → Premium')
+            ->assertSee('Pruebas');
+    }
+
+    public function test_pestanas_del_listado_filtran_por_plan_y_estado(): void
+    {
+        $this->actingAs($this->superadmin());
+        $premium = $this->agricultor(['plan_suscripcion' => 'premium']);
+        $gratis = $this->agricultor(['plan_suscripcion' => 'gratuito']);
+        $gratis->forceFill(['suspendido_en' => now()])->save();
+
+        Livewire::test(ListUsers::class)
+            ->set('activeTab', 'premium')
+            ->assertCanSeeTableRecords([$premium])
+            ->assertCanNotSeeTableRecords([$gratis])
+            ->set('activeTab', 'suspendidos')
+            ->assertCanSeeTableRecords([$gratis])
+            ->assertCanNotSeeTableRecords([$premium]);
+    }
+
+    public function test_busqueda_global_encuentra_clientes(): void
+    {
+        $this->actingAs($this->superadmin());
+        $user = $this->agricultor(['email' => 'rosa.quispe@majes.pe']);
+
+        $resultados = UserResource::getGlobalSearchResults('rosa.quispe');
+
+        $this->assertCount(1, $resultados);
+        $this->assertSame(UserResource::getUrl('view', ['record' => $user]), $resultados->first()->url);
+    }
+
+    public function test_el_panel_esta_en_espanol_y_la_api_no_cambia(): void
+    {
+        $this->actingAs($this->superadmin())->get('/admin/clientes')->assertOk()->assertSee('Buscar');
+
+        $this->actingAs($this->agricultor(), 'sanctum')->getJson('/api/v1/auth/me')->assertOk();
+        $this->assertSame(config('app.locale'), app()->getLocale());
     }
 
     public function test_usuario_normal_recibe_403_en_el_panel(): void

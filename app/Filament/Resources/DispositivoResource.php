@@ -23,6 +23,10 @@ class DispositivoResource extends Resource
 
     protected static ?string $pluralModelLabel = 'dispositivos';
 
+    protected static ?string $navigationLabel = 'Dispositivos';
+
+    protected static ?string $activeNavigationIcon = 'heroicon-s-device-phone-mobile';
+
     protected static ?int $navigationSort = 2;
 
     public static function table(Table $table): Table
@@ -30,12 +34,19 @@ class DispositivoResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('user'))
             ->defaultSort('ultimo_contacto', 'desc')
+            ->emptyStateIcon('heroicon-o-device-phone-mobile')
+            ->emptyStateHeading('Aún no hay sincronizaciones')
+            ->emptyStateDescription('Cada llamada de la app a /api/v1/sync registra aquí su versión y último contacto.')
             ->columns([
-                TextColumn::make('user.name')->label('Usuario')->searchable(),
-                TextColumn::make('user.email')->label('Correo')->searchable(),
-                TextColumn::make('version_app')->label('Versión de la app')->placeholder('Sin header')->badge()->searchable(),
-                TextColumn::make('ultima_ruta')->label('Última llamada')->toggleable(),
-                TextColumn::make('ultimo_contacto')->label('Último contacto')->since()->dateTimeTooltip('d/m/Y H:i')->sortable(),
+                TextColumn::make('user.name')->label('Cliente')->weight('semibold')
+                    ->description(fn (Dispositivo $record) => $record->user?->email)
+                    ->searchable(['name', 'email'])
+                    ->url(fn (Dispositivo $record) => $record->user ? UserResource::getUrl('view', ['record' => $record->user]) : null),
+                TextColumn::make('version_app')->label('Versión de la app')->placeholder('Sin header')->badge()->color('info')->searchable(),
+                TextColumn::make('ultima_ruta')->label('Última llamada')->fontFamily('mono')->size('xs')->color('gray')->toggleable(),
+                TextColumn::make('ultimo_contacto')->label('Último contacto')->since()->dateTimeTooltip('d/m/Y H:i')->sortable()
+                    ->icon('heroicon-m-signal')
+                    ->iconColor(fn ($state) => UserResource::colorSincronizacion($state)),
             ])
             ->filters([
                 Filter::make('sin_contacto_7_dias')

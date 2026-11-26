@@ -64,6 +64,12 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(SyncRechazo::class);
     }
 
+    /** Acciones del panel que afectaron a esta cuenta. */
+    public function auditoriasRecibidas()
+    {
+        return $this->hasMany(AdminAuditoria::class, 'usuario_afectado_id');
+    }
+
     public function estaSuspendido(): bool
     {
         return $this->suspendido_en !== null;
