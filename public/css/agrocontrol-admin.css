@@ -23,11 +23,14 @@
     background-attachment: fixed;
 }
 
+/* Modo oscuro: un halo verde en el centro que se apaga hacia los bordes casi negros. */
 .dark .fi-body {
-    background-color: rgb(1 10 6);
+    background-color: rgb(3 7 5);
     background-image:
-        radial-gradient(60rem 30rem at 85% -10%, rgb(var(--ac-menta) / 0.09), transparent 60%),
-        radial-gradient(40rem 24rem at -10% 110%, rgb(var(--ac-ambar) / 0.05), transparent 60%);
+        radial-gradient(ellipse 30% 30% at 55% 50%, rgb(32 227 178 / 0.28), transparent 70%),
+        radial-gradient(ellipse 55% 55% at 55% 50%, rgb(11 143 112 / 0.26), transparent 75%),
+        radial-gradient(ellipse 85% 80% at 50% 50%, rgb(4 42 35 / 0.55), transparent 80%),
+        radial-gradient(ellipse 120% 110% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.75) 100%);
 }
 
 /* ---------- Tipografía ---------- */
@@ -215,7 +218,8 @@
 .dark .fi-section,
 .dark .fi-ta-ctn,
 .dark .fi-wi-stats-overview-stat {
-    background: linear-gradient(180deg, rgb(13 31 23 / 0.92), rgb(9 27 20 / 0.92)) !important;
+    /* Semitransparentes para que el halo verde del fondo se vea a través (sin blur: rompería los modales). */
+    background: linear-gradient(180deg, rgb(13 31 23 / 0.62), rgb(6 18 13 / 0.70)) !important;
     --tw-ring-color: rgb(var(--ac-menta) / 0.09) !important;
     box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.8);
 }
@@ -290,11 +294,32 @@
 }
 
 /* ---------- Inicio de sesión ---------- */
+/* Login: círculo verde detrás de la tarjeta, degradado hacia negro. */
 .fi-simple-layout {
-    background:
-        radial-gradient(50rem 28rem at 50% -10%, rgb(var(--ac-menta) / 0.18), transparent 65%),
-        linear-gradient(rgb(var(--ac-menta) / 0.05) 1px, transparent 1px) 0 0 / 44px 44px,
-        linear-gradient(90deg, rgb(var(--ac-menta) / 0.05) 1px, transparent 1px) 0 0 / 44px 44px;
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse 70% 60% at 50% 50%, rgb(209 250 236 / 0.9), rgb(246 249 247) 70%);
+}
+
+.dark .fi-simple-layout {
+    background-color: rgb(3 7 5);
+    background-image:
+        radial-gradient(circle at 50% 50%, rgb(32 227 178 / 0.30) 0, rgb(18 180 141 / 0.16) 16rem, transparent 30rem),
+        radial-gradient(ellipse 55% 60% at 50% 50%, rgb(11 114 91 / 0.30), transparent 72%),
+        radial-gradient(ellipse 90% 90% at 50% 50%, rgb(4 42 35 / 0.6), transparent 80%),
+        radial-gradient(ellipse 120% 120% at 50% 50%, transparent 50%, rgb(0 0 0 / 0.85) 100%);
+}
+
+/* Anillos muy suaves alrededor del halo, como ondas. */
+.dark .fi-simple-layout::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-radial-gradient(circle at 50% 50%, rgb(32 227 178 / 0.035) 0 2px, transparent 2px 46px);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, #000 18rem, transparent 42rem);
+    mask-image: radial-gradient(circle at 50% 50%, #000 0, #000 18rem, transparent 42rem);
 }
 
 .fi-simple-main {
