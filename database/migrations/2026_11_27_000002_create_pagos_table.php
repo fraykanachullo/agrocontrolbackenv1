@@ -14,7 +14,9 @@ return new class extends Migration
     {
         Schema::create('pagos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // restrict: el historial de cobros se conserva (contabilidad/SUNAT); no se puede
+            // borrar una cuenta que tiene pagos registrados.
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->foreignId('plan_id')->constrained('planes')->restrictOnDelete();
             $table->decimal('monto', 10, 2);
             $table->string('moneda', 3)->default('PEN');

@@ -136,6 +136,86 @@ class CobrosYPlanesTest extends TestCase
         $this->servicio()->anularPago($this->admin, $pago->fresh(), 'Otra vez');
     }
 
+    public function test_anular_un_pago_viejo_ya_consumido_no_toca_el_premium_vigente(): void
+    {
+        $user = $this->cliente();
+        $hoy = now()->copy();
+
+        // Pago A hace 120 días: se consumió, venció y el cliente pasó a gratuito.
+        $this->travelTo($hoy->copy()->subDays(120));
+        $viejo = $this->servicio()->registrarPago($this->admin, $user, $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'A']);
+        $this->travelTo($hoy);
+        $this->servicio()->vencerSuscripciones();
+        $this->assertSame('gratuito', $user->fresh()->plan_suscripcion);
+
+        // Pago B hoy: premium hasta dentro de 30 días.
+        $this->servicio()->registrarPago($this->admin, $user->fresh(), $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'B']);
+        $finAntes = $user->fresh()->fecha_fin_suscripcion;
+
+        $this->servicio()->anularPago($this->admin, $viejo->fresh(), 'Error de registro');
+
+        $user->refresh();
+        $this->assertSame('premium', $user->plan_suscripcion);
+        $this->assertTrue($user->fecha_fin_suscripcion->equalTo($finAntes));
+        $this->assertSame(Pago::ANULADO, $viejo->fresh()->estado);
+    }
+
+    public function test_anular_la_primera_de_renovaciones_encadenadas_descuenta_solo_lo_no_consumido(): void
+    {
+        $user = $this->cliente();
+        $hoy = now()->copy();
+
+        // Pago 1 hace 10 días (30 días: quedan 20), pago 2 encadenado (hasta hoy + 50).
+        $this->travelTo($hoy->copy()->subDays(10));
+        $primero = $this->servicio()->registrarPago($this->admin, $user, $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'R1']);
+        $this->servicio()->registrarPago($this->admin, $user, $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'R2']);
+        $this->travelTo($hoy);
+        $this->assertTrue($user->fresh()->fecha_fin_suscripcion->equalTo($hoy->copy()->addDays(50)));
+
+        $this->servicio()->anularPago($this->admin, $primero->fresh(), 'Reembolso parcial');
+
+        // Solo se quitan los 20 días que faltaban del primer pago.
+        $this->assertTrue($user->fresh()->fecha_fin_suscripcion->equalTo($hoy->copy()->addDays(30)));
+        $this->assertSame('premium', $user->fresh()->plan_suscripcion);
+    }
+
+    public function test_registrar_pago_actualiza_el_modelo_que_se_le_pasa(): void
+    {
+        $user = $this->cliente();
+
+        $this->servicio()->registrarPago($this->admin, $user, $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'M1']);
+
+        // Sin refresh(): el servicio trabaja sobre una copia bloqueada y sincroniza la original.
+        $this->assertSame('premium', $user->plan_suscripcion);
+        $this->assertTrue($user->fecha_fin_suscripcion->equalTo(now()->addDays(30)));
+    }
+
+    public function test_no_se_puede_borrar_una_cuenta_con_pagos(): void
+    {
+        $user = $this->cliente();
+        $this->servicio()->registrarPago($this->admin, $user, $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'D1']);
+
+        try {
+            $user->delete();
+            $this->fail('Se borró una cuenta con pagos registrados.');
+        } catch (\Illuminate\Database\QueryException) {
+            // El historial de cobros se conserva.
+        }
+
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+        $this->assertSame(1, Pago::where('user_id', $user->id)->count());
+    }
+
+    public function test_el_seeder_de_usuarios_no_corre_en_produccion(): void
+    {
+        $this->app['env'] = 'production';
+
+        app(\Database\Seeders\UserSeeder::class)->run();
+
+        $this->assertDatabaseMissing('users', ['email' => 'admin@agrocontrol.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'agricultor@test.com']);
+    }
+
     public function test_el_comando_diario_vence_los_premium_caducados(): void
     {
         $vencido = $this->cliente(['plan_suscripcion' => 'premium', 'fecha_fin_suscripcion' => now()->subHour()]);

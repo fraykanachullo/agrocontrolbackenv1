@@ -10,6 +10,14 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        // Usuarios de prueba con contraseña conocida (password123) y un superadmin:
+        // nunca en producción. Allí el superadmin se crea a mano con una contraseña fuerte.
+        if (app()->environment('production')) {
+            $this->command?->warn('UserSeeder omitido en producción (crea cuentas con contraseña conocida).');
+
+            return;
+        }
+
         User::firstOrCreate(
             ['email' => 'admin@agrocontrol.com'],
             [

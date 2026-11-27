@@ -6,6 +6,7 @@ use App\Models\AdminAuditoria;
 use App\Models\Pago;
 use App\Models\Plan;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,62 +36,85 @@ class SuscripcionService
             throw ValidationException::withMessages(['metodo' => 'Método de pago no válido.']);
         }
 
+        $duplicado = fn () => ValidationException::withMessages([
+            'numero_operacion' => 'Ese número de operación ya está registrado. Revisa que no sea un pago duplicado.',
+        ]);
+
         if ($numero !== null && Pago::where('metodo', $datos['metodo'])->where('numero_operacion', $numero)->exists()) {
-            throw ValidationException::withMessages([
-                'numero_operacion' => 'Ese número de operación ya está registrado. Revisa que no sea un pago duplicado.',
-            ]);
+            throw $duplicado();
         }
 
-        return DB::transaction(function () use ($admin, $usuario, $plan, $datos, $numero) {
-            $ahora = now();
-            $vigente = $usuario->plan_suscripcion === 'premium'
-                && $usuario->fecha_fin_suscripcion !== null
-                && $usuario->fecha_fin_suscripcion->isFuture();
+        $original = $usuario;
 
-            $desde = $vigente ? $usuario->fecha_fin_suscripcion->copy() : $ahora->copy();
-            $hasta = $desde->copy()->addDays($plan->duracion_dias);
+        try {
+            $pago = DB::transaction(function () use ($admin, $original, $plan, $datos, $numero) {
+                // Se bloquea al usuario: dos cobros a la vez no pueden calcular el mismo "desde".
+                $usuario = User::whereKey($original->getKey())->lockForUpdate()->firstOrFail();
 
-            $antes = $this->estadoPlan($usuario);
+                $ahora = now();
+                $vigente = $usuario->plan_suscripcion === 'premium'
+                    && $usuario->fecha_fin_suscripcion !== null
+                    && $usuario->fecha_fin_suscripcion->isFuture();
 
-            $pago = Pago::create([
-                'user_id' => $usuario->id,
-                'plan_id' => $plan->id,
-                'monto' => $datos['monto'] ?? $plan->precio,
-                'moneda' => 'PEN',
-                'metodo' => $datos['metodo'],
-                'numero_operacion' => $numero,
-                'fecha_pago' => $datos['fecha_pago'] ?? $ahora->toDateString(),
-                'periodo_desde' => $desde,
-                'periodo_hasta' => $hasta,
-                'comprobante_path' => $datos['comprobante_path'] ?? null,
-                'notas' => $datos['notas'] ?? null,
-                'estado' => Pago::CONFIRMADO,
-                'registrado_por' => $admin?->id,
-            ]);
+                $desde = $vigente ? $usuario->fecha_fin_suscripcion->copy() : $ahora->copy();
+                $hasta = $desde->copy()->addDays($plan->duracion_dias);
 
-            $usuario->forceFill([
-                'plan_suscripcion' => $plan->nivel,
-                'fecha_inicio_suscripcion' => $vigente ? $usuario->fecha_inicio_suscripcion : $ahora,
-                'fecha_fin_suscripcion' => $hasta,
-            ])->save();
+                $antes = $this->estadoPlan($usuario);
 
-            $this->auditar($admin, self::ACCION_REGISTRAR_PAGO, $usuario, $datos['notas'] ?? null, [
-                'pago_id' => $pago->id,
-                'plan' => $plan->nombre,
-                'monto' => (string) $pago->monto,
-                'metodo' => $pago->metodo,
-                'numero_operacion' => $numero,
-                'antes' => $antes,
-                'despues' => $this->estadoPlan($usuario),
-            ]);
+                $pago = $this->crearPago($admin, $usuario, $plan, $datos, $numero, $desde, $hasta);
 
-            return $pago;
-        });
+                $usuario->forceFill([
+                    'plan_suscripcion' => $plan->nivel,
+                    'fecha_inicio_suscripcion' => $vigente ? $usuario->fecha_inicio_suscripcion : $ahora,
+                    'fecha_fin_suscripcion' => $hasta,
+                ])->save();
+
+                $this->auditar($admin, self::ACCION_REGISTRAR_PAGO, $usuario, $datos['notas'] ?? null, [
+                    'pago_id' => $pago->id,
+                    'plan' => $plan->nombre,
+                    'monto' => (string) $pago->monto,
+                    'metodo' => $pago->metodo,
+                    'numero_operacion' => $numero,
+                    'antes' => $antes,
+                    'despues' => $this->estadoPlan($usuario),
+                ]);
+
+                // El modelo que recibió el llamador queda con los datos nuevos.
+                $original->setRawAttributes($usuario->getAttributes(), true);
+
+                return $pago;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Otro cobro con el mismo número de operación entró justo antes (índice único).
+            throw $duplicado();
+        }
+
+        return $pago;
+    }
+
+    private function crearPago(?User $admin, User $usuario, Plan $plan, array $datos, ?string $numero, Carbon $desde, Carbon $hasta): Pago
+    {
+        return Pago::create([
+            'user_id' => $usuario->id,
+            'plan_id' => $plan->id,
+            'monto' => $datos['monto'] ?? $plan->precio,
+            'moneda' => 'PEN',
+            'metodo' => $datos['metodo'],
+            'numero_operacion' => $numero,
+            'fecha_pago' => $datos['fecha_pago'] ?? now()->toDateString(),
+            'periodo_desde' => $desde,
+            'periodo_hasta' => $hasta,
+            'comprobante_path' => $datos['comprobante_path'] ?? null,
+            'notas' => $datos['notas'] ?? null,
+            'estado' => Pago::CONFIRMADO,
+            'registrado_por' => $admin?->id,
+        ]);
     }
 
     /**
-     * Anula un pago (error de registro, reembolso…) y descuenta su periodo de la suscripción.
-     * Si con eso la suscripción queda vencida, el cliente pasa a gratuito.
+     * Anula un pago (error de registro, reembolso…) y descuenta de la suscripción solo la parte
+     * de su periodo que aún no transcurre: max(0, hasta − max(desde, ahora)). Un pago viejo ya
+     * consumido no cambia nada; si con el descuento la suscripción queda vencida, pasa a gratuito.
      */
     public function anularPago(?User $admin, Pago $pago, string $motivo): void
     {
@@ -100,6 +124,12 @@ class SuscripcionService
 
         DB::transaction(function () use ($admin, $pago, $motivo) {
             $usuario = $pago->user()->lockForUpdate()->firstOrFail();
+            $bloqueado = Pago::whereKey($pago->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($bloqueado->estaAnulado()) {
+                throw ValidationException::withMessages(['pago' => 'Este pago ya estaba anulado.']);
+            }
+
             $antes = $this->estadoPlan($usuario);
 
             $pago->forceFill([
@@ -109,9 +139,14 @@ class SuscripcionService
                 'motivo_anulacion' => $motivo,
             ])->save();
 
-            if ($usuario->fecha_fin_suscripcion !== null) {
-                $segundos = $pago->periodo_desde->diffInSeconds($pago->periodo_hasta, true);
-                $nuevoFin = $usuario->fecha_fin_suscripcion->copy()->subSeconds((int) $segundos);
+            $ahora = now();
+            $inicioPendiente = $pago->periodo_desde->greaterThan($ahora) ? $pago->periodo_desde : $ahora;
+            $noConsumido = $pago->periodo_hasta->greaterThan($inicioPendiente)
+                ? (int) $inicioPendiente->diffInSeconds($pago->periodo_hasta, true)
+                : 0;
+
+            if ($noConsumido > 0 && $usuario->fecha_fin_suscripcion !== null) {
+                $nuevoFin = $usuario->fecha_fin_suscripcion->copy()->subSeconds($noConsumido);
 
                 $usuario->forceFill($nuevoFin->isFuture()
                     ? ['fecha_fin_suscripcion' => $nuevoFin]
