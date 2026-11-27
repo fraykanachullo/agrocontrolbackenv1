@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ClientesQueRequierenAtencion extends TableWidget
 {
+    /** Se dibuja con la página: el servidor de desarrollo atiende una petición a la vez. */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 4;
 
     protected int | string | array $columnSpan = 'full';

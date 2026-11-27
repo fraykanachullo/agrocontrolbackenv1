@@ -241,6 +241,7 @@ class UserResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make()->iconButton()->tooltip('Ver ficha'),
                 Tables\Actions\ActionGroup::make([
+                    PagoResource::accionRegistrarPago(),
                     static::accionCambiarPlan(),
                     static::accionSuspender(),
                     static::accionReactivar(),
@@ -438,6 +439,7 @@ class UserResource extends Resource
     public static function getRelations(): array
     {
         return [
+            RelationManagers\PagosRelationManager::class,
             RelationManagers\DispositivosRelationManager::class,
             RelationManagers\AuditoriaRelationManager::class,
         ];

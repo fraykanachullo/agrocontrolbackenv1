@@ -43,6 +43,7 @@ class ViewUser extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            \App\Filament\Resources\PagoResource::accionRegistrarPago(Action::class),
             UserResource::accionCambiarPlan(Action::class),
             UserResource::accionReactivar(Action::class),
             UserResource::accionSuspender(Action::class),

@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Auth;
 
 class Bienvenida extends Widget
 {
+    /** Se dibuja con la página: el servidor de desarrollo atiende una petición a la vez. */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 0;
 
     protected static string $view = 'filament.admin.widgets.bienvenida';

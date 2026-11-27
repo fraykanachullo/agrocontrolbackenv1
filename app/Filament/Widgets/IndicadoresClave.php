@@ -11,11 +11,14 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Indicadores del inicio: solo conteos, nunca montos. */
 class IndicadoresClave extends StatsOverviewWidget
 {
+    /** Se dibuja con la página: el servidor de desarrollo atiende una petición a la vez. */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 1;
 
     protected int | string | array $columnSpan = 'full';
 
-    protected static ?string $pollingInterval = '60s';
+    protected static ?string $pollingInterval = null;
 
     protected function getColumns(): int
     {

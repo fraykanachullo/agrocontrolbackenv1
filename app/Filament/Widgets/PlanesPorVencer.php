@@ -12,6 +12,9 @@ use Filament\Widgets\TableWidget;
 /** Suscripciones premium que vencen en los próximos 15 días: oportunidad de renovar. */
 class PlanesPorVencer extends TableWidget
 {
+    /** Se dibuja con la página: el servidor de desarrollo atiende una petición a la vez. */
+    protected static bool $isLazy = false;
+
     protected static ?int $sort = 5;
 
     protected int | string | array $columnSpan = 'full';

@@ -64,6 +64,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(SyncRechazo::class);
     }
 
+    public function pagos()
+    {
+        return $this->hasMany(Pago::class);
+    }
+
     /** Acciones del panel que afectaron a esta cuenta. */
     public function auditoriasRecibidas()
     {

@@ -278,18 +278,18 @@
 }
 
 /* ---------- Botones primarios: tinta oscura sobre menta (contraste AA) ---------- */
-.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined) {
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined):not(label) {
     background: rgb(var(--ac-menta));
     color: rgb(var(--ac-tinta));
     box-shadow: 0 8px 22px -10px rgb(var(--ac-menta) / 0.8);
 }
 
-.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined):hover {
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined):not(label):hover {
     background: rgb(var(--ac-menta-claro));
 }
 
-.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined) .fi-btn-icon,
-.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined) .fi-btn-label {
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined):not(label) .fi-btn-icon,
+.dark .fi-btn.fi-color-primary:not(.fi-btn-outlined):not(label) .fi-btn-label {
     color: rgb(var(--ac-tinta));
 }
 
@@ -418,4 +418,33 @@
     line-height: 2rem !important;
     font-weight: 700 !important;
     letter-spacing: -0.02em;
+}
+
+/* ---------- Pagos ---------- */
+.ac-aviso-pago {
+    padding: 0.8rem 1rem;
+    border-radius: 0.85rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    background: rgb(var(--ac-menta) / 0.08);
+    border: 1px solid rgb(var(--ac-menta) / 0.22);
+    color: rgb(11 114 91);
+}
+
+.dark .ac-aviso-pago {
+    color: rgb(209 250 236);
+}
+
+.ac-aviso-pago strong {
+    color: rgb(11 143 112);
+}
+
+.dark .ac-aviso-pago strong {
+    color: rgb(var(--ac-menta));
+}
+
+.ac-tachado,
+.ac-tachado * {
+    text-decoration: line-through;
+    opacity: 0.6;
 }

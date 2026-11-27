@@ -44,6 +44,34 @@ class Metricas
     }
 
     /**
+     * Suma de pagos confirmados por mes (fecha_pago), últimos $meses meses.
+     *
+     * @return array<string, float> ['2026-06' => 249.0, ...]
+     */
+    public static function ingresosPorMes(int $meses = 12): array
+    {
+        $mesActual = Carbon::now(self::ZONA)->startOfMonth();
+        $desde = $mesActual->copy()->subMonths($meses - 1);
+
+        $serie = [];
+        for ($m = $desde->copy(); $m->lte($mesActual); $m->addMonth()) {
+            $serie[$m->format('Y-m')] = 0.0;
+        }
+
+        \App\Models\Pago::confirmados()
+            ->where('fecha_pago', '>=', $desde->toDateString())
+            ->get(['fecha_pago', 'monto'])
+            ->each(function ($pago) use (&$serie) {
+                $mes = $pago->fecha_pago->format('Y-m');
+                if (isset($serie[$mes])) {
+                    $serie[$mes] += (float) $pago->monto;
+                }
+            });
+
+        return $serie;
+    }
+
+    /**
      * Conteo por día de los últimos $dias días (hora de Perú), del más antiguo al de hoy.
      *
      * @return array<string, int> ['2026-11-12' => 3, ...]

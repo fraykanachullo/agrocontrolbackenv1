@@ -36,6 +36,9 @@ class AdminAuditoriaResource extends Resource
         'suspender' => ['Suspensión', 'danger', 'heroicon-m-no-symbol'],
         'reactivar' => ['Reactivación', 'success', 'heroicon-m-check-circle'],
         'cambiar_plan' => ['Cambio de plan', 'warning', 'heroicon-m-sparkles'],
+        'registrar_pago' => ['Pago registrado', 'success', 'heroicon-m-banknotes'],
+        'anular_pago' => ['Pago anulado', 'danger', 'heroicon-m-x-circle'],
+        'vencimiento_automatico' => ['Venció el premium', 'gray', 'heroicon-m-clock'],
     ];
 
     /** Resumen legible del detalle guardado en JSON. */
@@ -48,6 +51,23 @@ class AdminAuditoriaResource extends Resource
 
             return ucfirst($d['antes']['plan'] ?? '?') . ' → ' . ucfirst($d['despues']['plan'] ?? '?')
                 . ($fin ? ' · vence ' . \Illuminate\Support\Carbon::parse($fin)->format('d/m/Y') : '');
+        }
+
+        if ($registro->accion === 'registrar_pago') {
+            $fin = $d['despues']['fecha_fin'] ?? null;
+
+            return ($d['plan'] ?? 'Plan') . ' · S/ ' . number_format((float) ($d['monto'] ?? 0), 2)
+                . ' · ' . (\App\Models\Pago::METODOS[$d['metodo'] ?? ''] ?? '')
+                . ($fin ? ' · vence ' . \Illuminate\Support\Carbon::parse($fin)->format('d/m/Y') : '');
+        }
+
+        if ($registro->accion === 'anular_pago') {
+            return 'Pago #' . ($d['pago_id'] ?? '?') . ' · S/ ' . number_format((float) ($d['monto'] ?? 0), 2)
+                . ' · ahora ' . ucfirst($d['despues']['plan'] ?? '?');
+        }
+
+        if ($registro->accion === 'vencimiento_automatico') {
+            return 'Premium → Gratuito';
         }
 
         if ($registro->accion === 'reactivar' && ! empty($d['suspendido_desde'])) {
@@ -80,7 +100,7 @@ class AdminAuditoriaResource extends Resource
                     ->state(fn (AdminAuditoria $r) => self::resumenDetalle($r))
                     ->placeholder('—'),
                 TextColumn::make('motivo')->label('Motivo')->limit(60)->tooltip(fn (AdminAuditoria $r) => $r->motivo)->placeholder('—')->wrap(),
-                TextColumn::make('admin.email')->label('Hecho por')->color('gray')->size('sm')->searchable()->placeholder('—'),
+                TextColumn::make('admin.email')->label('Hecho por')->color('gray')->size('sm')->searchable()->placeholder('Sistema (automático)'),
             ])
             ->filters([
                 SelectFilter::make('accion')->label('Acción')

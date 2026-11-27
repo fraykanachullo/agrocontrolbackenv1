@@ -8,6 +8,12 @@ use Illuminate\Support\Carbon;
 
 class AltasClientesChart extends ChartWidget
 {
+    /** Se dibuja con la página: el servidor de desarrollo atiende una petición a la vez. */
+    protected static bool $isLazy = false;
+
+    /** Sin refresco automático (Filament lo hace cada 5 s por defecto). */
+    protected static ?string $pollingInterval = null;
+
     protected static ?int $sort = 2;
 
     protected static ?string $heading = 'Altas de clientes';
