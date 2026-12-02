@@ -1,0 +1,61 @@
+# Uso: cd despliegue && docker compose up -d   (lee despliegue/.env)
+name: agrocontrol
+
+x-app: &app
+  image: agrocontrol-api
+  env_file: .env
+  volumes:
+    - app_storage:/app/storage
+  restart: unless-stopped
+  depends_on:
+    pgsql:
+      condition: service_healthy
+  logging: &logs
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  api:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: despliegue/Dockerfile
+    environment:
+      SERVER_NAME: ${DOMINIO:?falta DOMINIO en .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - app_storage:/app/storage
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Vencimiento diario de suscripciones.
+  tareas:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  pgsql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD en .env}
+    # Sin "ports": la base no se ve desde internet.
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logs
+
+volumes:
+  app_storage:
+  pg_data:
+  caddy_data:
+  caddy_config:

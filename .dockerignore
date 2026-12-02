@@ -19,3 +19,9 @@ docker/
 tests/
 *.md
 .editorconfig
+# Datos locales: nunca dentro de la imagen
+database/*.sqlite*
+storage/app/private/*
+storage/app/public/*
+bootstrap/cache/*.php
+despliegue/.env

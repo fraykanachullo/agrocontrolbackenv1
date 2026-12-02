@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Admin\SuscripcionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -196,7 +197,7 @@ class CobrosYPlanesTest extends TestCase
         $this->servicio()->registrarPago($this->admin, $user, $this->mensual, ['metodo' => 'yape', 'numero_operacion' => 'D1']);
 
         try {
-            $user->delete();
+            DB::transaction(fn () => $user->delete());
             $this->fail('Se borró una cuenta con pagos registrados.');
         } catch (\Illuminate\Database\QueryException) {
             // El historial de cobros se conserva.
