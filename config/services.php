@@ -14,6 +14,11 @@ return [
     |
     */
 
+    // ID de cliente OAuth de tipo "Aplicación web" (la app lo usa como serverClientId).
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

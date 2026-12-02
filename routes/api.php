@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CosechaController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EvidenciaController;
 use App\Http\Controllers\Api\ReporteController;
+use App\Http\Controllers\Api\RespaldoController;
 use App\Http\Controllers\Api\SyncController;
 
 Route::prefix('v1')->group(function () {
@@ -20,6 +21,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:6,1')->group(function () {
         Route::post('/auth/register', [AuthController::class, 'register']);
         Route::post('/auth/login', [AuthController::class, 'login']);
+        Route::post('/auth/google', [AuthController::class, 'google']);
         Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
         Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
     });
@@ -74,6 +76,11 @@ Route::prefix('v1')->group(function () {
         // ---------- EVIDENCIAS ----------
         Route::post('/evidencias', [EvidenciaController::class, 'upload']);
         Route::get('/evidencias', [EvidenciaController::class, 'index']);
+
+        // ---------- RESPALDOS (copia completa del teléfono) ----------
+        Route::get('/respaldos', [RespaldoController::class, 'index']);
+        Route::post('/respaldos', [RespaldoController::class, 'store'])->middleware('throttle:10,60');
+        Route::get('/respaldos/{id}/descargar', [RespaldoController::class, 'descargar'])->whereNumber('id')->middleware('throttle:20,60');
 
         // ---------- REPORTES (Premium) ----------
         Route::middleware('subscription.plan')->prefix('reportes')->group(function () {

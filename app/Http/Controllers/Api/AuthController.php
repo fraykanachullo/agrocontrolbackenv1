@@ -64,6 +64,34 @@ class AuthController extends Controller
         ]);
     }
 
+    public function google(Request $request): JsonResponse
+    {
+        $request->validate(['id_token' => 'required|string|max:8192']);
+
+        $result = $this->authService->loginGoogle($request->input('id_token'));
+
+        if (isset($result['suspendido'])) {
+            return EnsureUserIsNotSuspended::respuesta();
+        }
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo ingresar con Google. Inténtalo de nuevo o usa tu correo y contraseña.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'user' => new UserResource($result['user']),
+                'token' => $result['token'],
+                'token_type' => $result['token_type'],
+            ],
+            'message' => 'Inicio de sesión exitoso',
+        ]);
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
