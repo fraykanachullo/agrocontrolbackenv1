@@ -35,6 +35,9 @@ services:
   tareas:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
+    # La comprobación de la imagen es para el servidor web, que aquí no corre.
+    healthcheck:
+      disable: true
 
   pgsql:
     image: postgres:17-alpine
