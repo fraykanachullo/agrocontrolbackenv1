@@ -1,5 +1,5 @@
 #!/bin/bash
-# Una sola vez, en un EC2 nuevo con Ubuntu 24.04:  sudo ./preparar-servidor.sh
+# Una sola vez, en un EC2 nuevo con Ubuntu 24.04 o 26.04:  sudo ./preparar-servidor.sh
 set -euo pipefail
 
 apt-get update && apt-get -y upgrade

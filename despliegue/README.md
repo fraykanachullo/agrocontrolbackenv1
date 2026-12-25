@@ -2,14 +2,14 @@
 
 Todo corre en Docker dentro de un solo servidor: API + panel (`api`), tareas diarias (`tareas`) y PostgreSQL (`pgsql`). El HTTPS se obtiene y renueva solo.
 
-> **Sin probar todavía:** los contenedores no se han levantado nunca (Docker no arranca en la PC de desarrollo). Sí se probaron las 117 pruebas en PostgreSQL y el ciclo volcado → borrado → restauración. La primera publicación es también la primera prueba del paquete: hazla sin clientes.
+> **Ensayado el 24-dic-2026** en Docker local: arranque con HTTPS, registro, sincronización, respaldo del teléfono y ciclo respaldar → borrar todo → restaurar. Falta probar en EC2: el certificado público, el envío a S3 y el correo.
 
 ## 1. En AWS (una vez)
 
-1. **EC2:** Ubuntu 24.04, el tipo que tu cuenta marque como gratuito (al menos 1 GB de RAM), disco de 20–30 GB gp3. Revisa en *Billing* los límites y la fecha en que vence tu periodo gratuito, y crea una alerta de presupuesto.
+1. **EC2:** Ubuntu 24.04 o 26.04, el tipo que tu cuenta marque como gratuito (al menos 1 GB de RAM), disco de **20 GB** gp3 (los 8 GB que vienen por defecto no alcanzan). Revisa en *Billing* los límites y la fecha en que vence tu periodo gratuito, y crea una alerta de presupuesto.
 2. **Grupo de seguridad:** puertos 80 y 443 para todos; puerto 22 **solo para tu IP**. Nada más.
 3. **IP elástica** asociada a la instancia.
-4. **Dominio:** un registro A (`api.tu-dominio.com`) que apunte a esa IP. Sin dominio no hay HTTPS, y la app publicada solo habla por HTTPS.
+4. **Dominio:** un registro A (`api.tu-dominio.com`) que apunte a esa IP. Para el piloto sirve un nombre gratuito de duckdns.org. Sin dominio no hay HTTPS, y la app publicada solo habla por HTTPS.
 5. **S3:** un bucket privado (bloquear todo acceso público, versionado activado) con una regla de ciclo de vida que borre a los 90 días. Crea un rol de IAM con `s3:PutObject` y `s3:GetObject` sobre ese bucket y asígnalo a la instancia: así no hay claves guardadas en el servidor.
 6. **Activa MFA** en tu cuenta de AWS.
 

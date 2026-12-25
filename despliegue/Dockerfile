@@ -10,7 +10,8 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 
 COPY . .
 COPY despliegue/php.ini /usr/local/etc/php/conf.d/99-produccion.ini
-RUN mkdir -p bootstrap/cache storage/logs storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views \n && composer dump-autoload --optimize --no-dev \
+RUN mkdir -p bootstrap/cache storage/logs storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views \
+ && composer dump-autoload --optimize --no-dev \
  && php artisan storage:link \
  && chmod +x despliegue/*.sh
 
