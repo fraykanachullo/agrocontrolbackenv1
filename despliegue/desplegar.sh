@@ -9,6 +9,8 @@ fi
 
 docker compose build api
 docker compose up -d pgsql
+# Los volúmenes creados por versiones anteriores eran de root; la aplicación ya no lo es.
+docker compose run --rm --no-deps --user root --entrypoint chown api -R www-data:www-data /app/storage /data /config
 docker compose run --rm api php artisan migrate --force
 docker compose run --rm api php artisan db:seed --class=PlanSeeder --force
 docker compose up -d

@@ -31,7 +31,7 @@ class TransaccionController extends Controller
             $request->categoria,
             $request->fecha_desde,
             $request->fecha_hasta,
-            $request->integer('per_page', 20)
+            $this->porPagina($request)
         );
 
         return response()->json($this->paginated(TransaccionFinancieraResource::class, $transacciones));
@@ -82,7 +82,7 @@ class TransaccionController extends Controller
 
     protected function verificarPropiedad($transaccion): void
     {
-        if ($transaccion->campana->user_id !== Auth::id()) {
+        if ($transaccion->campana?->user_id !== Auth::id()) {
             abort(403, 'No autorizado.');
         }
     }

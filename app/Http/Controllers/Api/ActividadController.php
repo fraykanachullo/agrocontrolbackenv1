@@ -26,7 +26,7 @@ class ActividadController extends Controller
             $campana->id,
             $request->fecha_desde,
             $request->fecha_hasta,
-            $request->integer('per_page', 20)
+            $this->porPagina($request)
         );
 
         return response()->json($this->paginated(ActividadDiariaResource::class, $actividades));

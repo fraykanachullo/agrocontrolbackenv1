@@ -28,7 +28,7 @@ class CosechaController extends Controller
         $cosechas = $this->cosechaService->listar(
             $campana->id,
             $request->estado,
-            $request->integer('per_page', 20)
+            $this->porPagina($request)
         );
 
         return response()->json($this->paginated(CosechaEnvioResource::class, $cosechas));
@@ -81,7 +81,7 @@ class CosechaController extends Controller
 
     protected function verificarPropiedad($cosecha): void
     {
-        if ($cosecha->campana->user_id !== Auth::id()) {
+        if ($cosecha->campana?->user_id !== Auth::id()) {
             abort(403, 'No autorizado.');
         }
     }

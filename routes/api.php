@@ -19,7 +19,7 @@ Route::prefix('v1')->group(function () {
     // =============================================
     // Pocos intentos por minuto para frenar ataques de fuerza bruta.
     Route::middleware('throttle:6,1')->group(function () {
-        Route::post('/auth/register', [AuthController::class, 'register']);
+        Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,60,registro');
         Route::post('/auth/login', [AuthController::class, 'login']);
         Route::post('/auth/google', [AuthController::class, 'google']);
         Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
@@ -29,7 +29,7 @@ Route::prefix('v1')->group(function () {
     // =============================================
     // ===== RUTAS PROTEGIDAS (requieren token) =====
     // =============================================
-    Route::middleware(['auth:sanctum', 'auth.tenant'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:api', 'auth.tenant'])->group(function () {
 
         // ---------- AUTH ----------
         Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -74,12 +74,12 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---------- EVIDENCIAS ----------
-        Route::post('/evidencias', [EvidenciaController::class, 'upload']);
+        Route::post('/evidencias', [EvidenciaController::class, 'upload'])->middleware('espacio.disco');
         Route::get('/evidencias', [EvidenciaController::class, 'index']);
 
         // ---------- RESPALDOS (copia completa del teléfono) ----------
         Route::get('/respaldos', [RespaldoController::class, 'index']);
-        Route::post('/respaldos', [RespaldoController::class, 'store'])->middleware('throttle:10,60');
+        Route::post('/respaldos', [RespaldoController::class, 'store'])->middleware(['throttle:10,60', 'espacio.disco']);
         Route::get('/respaldos/{id}/descargar', [RespaldoController::class, 'descargar'])->whereNumber('id')->middleware('throttle:20,60');
 
         // ---------- REPORTES (Premium) ----------
@@ -95,7 +95,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/transacciones', [SyncController::class, 'transacciones']);
             Route::post('/cosechas-envios', [SyncController::class, 'cosechas']);
             Route::post('/cosechas-envios/liquidar', [SyncController::class, 'liquidarCosechas']);
-            Route::post('/evidencias/upload', [SyncController::class, 'evidencias']);
+            Route::post('/evidencias/upload', [SyncController::class, 'evidencias'])->middleware('espacio.disco');
             Route::get('/pull', [SyncController::class, 'pull']);
         });
     });

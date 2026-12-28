@@ -19,7 +19,7 @@ class CampanaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->integer('per_page', 20);
+        $perPage = $this->porPagina($request);
         $campanas = $this->campanaService->listar(Auth::id(), $perPage);
 
         return response()->json($this->paginated(CampanaResource::class, $campanas));

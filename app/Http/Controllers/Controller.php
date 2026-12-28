@@ -4,6 +4,12 @@ namespace App\Http\Controllers;
 
 abstract class Controller
 {
+    /** Filas por página: lo que pida la app, hasta 100. */
+    protected function porPagina(\Illuminate\Http\Request $request): int
+    {
+        return min(max($request->integer('per_page', 20), 1), 100);
+    }
+
     protected function paginated(string $resourceClass, $paginator): array
     {
         return [

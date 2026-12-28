@@ -14,6 +14,7 @@ use App\Repositories\Contracts\EvidenciaRepositoryInterface;
 use App\Repositories\Contracts\TransaccionRepositoryInterface;
 use App\Services\CosechaEnvioService;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -59,11 +60,11 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'id_remoto' => $campana->id,
                 ];
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
                 $rechazados[] = [
                     'uuid_local' => $registro['uuid_local'],
-                    'error' => $e->getMessage(),
+                    'error' => self::mensajeParaLaApp($e),
                 ];
                 $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
@@ -97,11 +98,11 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'id_remoto' => $actividad->id,
                 ];
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
                 $rechazados[] = [
                     'uuid_local' => $registro['uuid_local'],
-                    'error' => $e->getMessage(),
+                    'error' => self::mensajeParaLaApp($e),
                 ];
                 $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
@@ -119,6 +120,7 @@ class SyncService
             try {
                 DB::beginTransaction();
 
+                self::exigirNoNegativos($registro, ['monto']);
                 $tipo = self::normalizarTipo($registro['tipo']);
                 $data = [
                     'campana_id' => $this->campanaDelUsuario($registro),
@@ -141,17 +143,40 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'id_remoto' => $transaccion->id,
                 ];
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
                 $rechazados[] = [
                     'uuid_local' => $registro['uuid_local'],
-                    'error' => $e->getMessage(),
+                    'error' => self::mensajeParaLaApp($e),
                 ];
                 $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
         }
 
         return compact('confirmados', 'rechazados');
+    }
+
+    /** El neto de una venta sí puede ser negativo (pérdida); lo que se escribe a mano, no. */
+    private static function exigirNoNegativos(array $datos, array $campos): void
+    {
+        foreach ($campos as $campo) {
+            $valor = $datos[$campo] ?? null;
+            if ($valor !== null && (! is_numeric($valor) || $valor < 0)) {
+                throw new \Exception("El dato \"{$campo}\" no es válido.");
+            }
+        }
+    }
+
+    /** Los errores internos (SQL, código) no salen del servidor: solo los mensajes escritos por nosotros. */
+    private static function mensajeParaLaApp(\Throwable $e): string
+    {
+        if ($e instanceof HttpResponseException) {
+            return $e->getResponse()->getData(true)['message'] ?? 'No se pudo guardar el registro.';
+        }
+
+        return get_class($e) === \Exception::class
+            ? $e->getMessage()
+            : 'El registro tiene datos incompletos o no válidos.';
     }
 
     /** La app guarda los egresos como "gasto". */
@@ -202,6 +227,11 @@ class SyncService
                     'is_synced' => true,
                 ];
 
+                self::exigirNoNegativos($registro, ['total_bultos', 'peso_total_kg', 'cantidad_unidades', 'precio_unitario', 'descuentos_logistica']);
+                foreach ($registro['detalles'] ?? [] as $detalle) {
+                    self::exigirNoNegativos($detalle, ['cantidad_bultos', 'peso_promedio_bulto_kg', 'peso_kg']);
+                }
+
                 $this->asegurarUuidDelUsuario(CosechaEnvio::class, $registro['uuid_local']);
                 $cosecha = $this->cosechaRepo->findOrCreateByUuid($registro['uuid_local'], $data);
 
@@ -215,11 +245,11 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'id_remoto' => $cosecha->id,
                 ];
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
                 $rechazados[] = [
                     'uuid_local' => $registro['uuid_local'],
-                    'error' => $e->getMessage(),
+                    'error' => self::mensajeParaLaApp($e),
                 ];
                 $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }
@@ -291,9 +321,14 @@ class SyncService
             try {
                 DB::beginTransaction();
 
+                self::exigirNoNegativos($registro, ['precio_unitario', 'descuentos_logistica', 'bruto_total']);
+                foreach ($registro['detalles'] ?? [] as $detalle) {
+                    self::exigirNoNegativos($detalle, ['precio_venta']);
+                }
+
                 $envio = $this->cosechaRepo->findByUuid($registro['cosecha_uuid'] ?? null);
 
-                if ($envio === null || $envio->campana->tenant_id !== $tenantId) {
+                if ($envio === null || $envio->campana?->tenant_id !== $tenantId) {
                     throw new \Exception('Envío no encontrado para líquidar.');
                 }
 
@@ -311,11 +346,11 @@ class SyncService
                     'uuid_local' => $registro['uuid_local'],
                     'id_remoto' => $envio->id,
                 ];
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 DB::rollBack();
                 $rechazados[] = [
                     'uuid_local' => $registro['uuid_local'],
-                    'error' => $e->getMessage(),
+                    'error' => self::mensajeParaLaApp($e),
                 ];
                 $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
             }

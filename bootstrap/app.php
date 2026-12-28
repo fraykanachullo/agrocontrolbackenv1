@@ -14,10 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\CabecerasDeSeguridad::class);
+
         $middleware->alias([
             'tenant.active' => \App\Http\Middleware\EnsureTenantIsActive::class,
             'subscription.plan' => \App\Http\Middleware\CheckSubscriptionPlan::class,
             'registrar.dispositivo' => \App\Http\Middleware\RegistrarDispositivo::class,
+            'espacio.disco' => \App\Http\Middleware\EspacioEnDisco::class,
         ]);
 
         $middleware->group('auth.tenant', [

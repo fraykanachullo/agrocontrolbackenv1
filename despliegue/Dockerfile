@@ -13,7 +13,12 @@ COPY despliegue/php.ini /usr/local/etc/php/conf.d/99-produccion.ini
 RUN mkdir -p bootstrap/cache storage/logs storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views \
  && composer dump-autoload --optimize --no-dev \
  && php artisan storage:link \
- && chmod +x despliegue/*.sh
+ && chmod +x despliegue/*.sh \
+ && mkdir -p /data /config \
+ && chown -R www-data:www-data storage bootstrap/cache /data /config
+
+# Sin permisos de administrador: el código queda de solo lectura para la aplicación.
+USER www-data
 
 ENTRYPOINT ["/app/despliegue/entrada.sh"]
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
