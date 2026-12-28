@@ -2,7 +2,7 @@
 
 Todo corre en Docker dentro de un solo servidor: API + panel (`api`), tareas diarias (`tareas`) y PostgreSQL (`pgsql`). El HTTPS se obtiene y renueva solo.
 
-> **Ensayado el 24-dic-2026** en Docker local: arranque con HTTPS, registro, sincronización, respaldo del teléfono y ciclo respaldar → borrar todo → restaurar. Falta probar en EC2: el certificado público, el envío a S3 y el correo.
+> **Publicado en EC2 el 24-dic-2026.** Probados en el servidor: certificado HTTPS, respaldo a S3 y restauración en una base aparte. Desde el 28-dic la aplicación corre como `www-data`, sin permisos de administrador. Falta probar el correo.
 
 ## 1. En AWS (una vez)
 
