@@ -59,6 +59,16 @@ class EloquentTransaccionRepository implements TransaccionRepositoryInterface
             ->sum('monto');
     }
 
+    /** Ingresos cobrados que no son de un envío: esas ventas se suman desde el envío. */
+    public function sumIngresosSinVentas(int $campanaId): float
+    {
+        return (float) $this->model->where('campana_id', $campanaId)
+            ->where('tipo', 'ingreso')
+            ->where('estado_pago', 'pagado')
+            ->whereNull('cosecha_envio_id')
+            ->sum('monto');
+    }
+
     public function sumMontoByTipoAndEstado(int $campanaId, string $tipo, string $estadoPago): float
     {
         return (float) $this->model->where('campana_id', $campanaId)
@@ -83,6 +93,9 @@ class EloquentTransaccionRepository implements TransaccionRepositoryInterface
     {
         return $this->model->whereHas('campana', function ($q) use ($tenantId) {
             $q->where('tenant_id', $tenantId);
-        })->where('updated_at', '>', $since)->limit(2000)->get();
+        })
+            // El teléfono ya suma la venta desde su despacho; mandarle también el ingreso la duplicaría.
+            ->whereNull('cosecha_envio_id')
+            ->where('updated_at', '>', $since)->limit(2000)->get();
     }
 }

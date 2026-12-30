@@ -79,7 +79,7 @@ class ReporteService
 
     protected function calcularBalance($campana): array
     {
-        $totalIngresos = $this->transaccionRepo->sumMontoByTipoAndEstado($campana->id, 'ingreso', 'pagado');
+        $totalIngresos = $this->transaccionRepo->sumIngresosSinVentas($campana->id);
         $totalIngresosLiquidados = $this->cosechaRepo->sumMontoNetoLiquidado($campana->id);
         $totalEgresos = $this->transaccionRepo->sumMontoByTipo($campana->id, 'egreso');
 

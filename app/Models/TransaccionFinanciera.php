@@ -13,6 +13,7 @@ class TransaccionFinanciera extends Model
 
     protected $fillable = [
         'campana_id',
+        'cosecha_envio_id',
         'tipo',
         'categoria',
         'etapa',

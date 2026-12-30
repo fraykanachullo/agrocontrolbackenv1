@@ -59,8 +59,10 @@ class EloquentCampanaRepository implements CampanaRepositoryInterface
 
     public function calcularBalance($campana): array
     {
+        // Las ventas se suman desde los envíos liquidados; su ingreso automático se omite.
         $totalIngresos = $campana->transaccionesFinancieras()
             ->where('tipo', 'ingreso')
+            ->whereNull('cosecha_envio_id')
             ->where('estado_pago', 'pagado')
             ->sum('monto');
 

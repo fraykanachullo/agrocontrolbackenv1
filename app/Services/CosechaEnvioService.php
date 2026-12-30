@@ -97,6 +97,7 @@ class CosechaEnvioService
 
         $this->transaccionRepo->create([
             'campana_id' => $envio->campana_id,
+            'cosecha_envio_id' => $envio->id,
             'tipo' => 'ingreso',
             'categoria' => null,
             'monto' => $neto,
@@ -245,6 +246,7 @@ class CosechaEnvioService
 
         $this->transaccionRepo->create([
             'campana_id' => $cosecha->campana_id,
+            'cosecha_envio_id' => $cosecha->id,
             'tipo' => 'ingreso',
             'categoria' => null,
             'monto' => $neto,

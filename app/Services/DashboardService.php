@@ -19,12 +19,13 @@ class DashboardService
             ->where('tipo', 'egreso')
             ->sum('monto');
 
-        // Liquidar un envío ya crea su transacción de ingreso; sumar además
-        // monto_neto_final contaría la misma venta dos veces.
+        // Las ventas se suman desde los envíos liquidados; su ingreso automático se omite
+        // para no contarlas dos veces.
         $totalRecaudado = $campana->transaccionesFinancieras()
             ->where('tipo', 'ingreso')
             ->where('estado_pago', 'pagado')
-            ->sum('monto');
+            ->whereNull('cosecha_envio_id')
+            ->sum('monto') + $campana->cosechasEnvios()->where('estado', 'liquidado')->sum('monto_neto_final');
 
         $cuentasPorCobrar = $campana->transaccionesFinancieras()
             ->where('estado_pago', 'por_cobrar')

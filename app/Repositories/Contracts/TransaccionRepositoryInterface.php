@@ -13,6 +13,8 @@ interface TransaccionRepositoryInterface
     public function update($transaccion, array $data);
     public function delete($transaccion): bool;
     public function sumMontoByTipo(int $campanaId, string $tipo): float;
+    public function sumIngresosSinVentas(int $campanaId): float;
+
     public function sumMontoByTipoAndEstado(int $campanaId, string $tipo, string $estadoPago): float;
     public function findOrCreateByUuid(string $uuidLocal, array $data);
     public function getUpdatedAtSince(int $tenantId, $since): Collection;
