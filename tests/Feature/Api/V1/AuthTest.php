@@ -162,6 +162,36 @@ class AuthTest extends TestCase
             ->assertJsonPath('success', true);
     }
 
+    public function test_el_correo_de_recuperacion_trae_un_codigo_que_sirve(): void
+    {
+        config(['mail.default' => 'array']);
+        User::factory()->create(['email' => 'reset@agrocontrol.com', 'name' => 'Ana <b>Quispe</b>']);
+
+        $this->postJson('/api/v1/auth/forgot-password', ['correo_electronico' => 'reset@agrocontrol.com'])->assertOk();
+
+        $correos = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $correos);
+        $correo = $correos[0]->getOriginalMessage();
+        $this->assertSame('Tu código para cambiar la contraseña de AgroControl', $correo->getSubject());
+        $this->assertStringNotContainsString('<b>Quispe', $correo->getHtmlBody());
+        $this->assertStringContainsString('vence en 60 minutos', $correo->getTextBody());
+
+        // Se usa el código leído del propio correo, como lo haría una persona.
+        $this->assertSame(1, preg_match('/^[0-9a-f]{64}$/m', $correo->getTextBody(), $codigo));
+        $this->assertStringContainsString($codigo[0], $correo->getHtmlBody());
+
+        $datos = [
+            'correo_electronico' => 'reset@agrocontrol.com',
+            'token' => $codigo[0],
+            'password' => 'nueva1234',
+            'password_confirmation' => 'nueva1234',
+        ];
+        $this->postJson('/api/v1/auth/reset-password', $datos)->assertOk();
+        $this->postJson('/api/v1/auth/login', ['correo_electronico' => 'reset@agrocontrol.com', 'password' => 'nueva1234'])->assertOk();
+        // El código sirve una sola vez.
+        $this->postJson('/api/v1/auth/reset-password', $datos)->assertStatus(422);
+    }
+
     public function test_forgot_password_valida_correo(): void
     {
         $response = $this->postJson('/api/v1/auth/forgot-password', [
