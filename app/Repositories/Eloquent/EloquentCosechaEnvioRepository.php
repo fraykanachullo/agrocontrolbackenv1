@@ -56,6 +56,8 @@ class EloquentCosechaEnvioRepository implements CosechaEnvioRepositoryInterface
                 'cantidad_bultos' => $detalle['cantidad_bultos'] ?? null,
                 'peso_promedio_bulto_kg' => $detalle['peso_promedio_bulto_kg'] ?? null,
                 'peso_kg' => $detalle['peso_kg'] ?? null,
+                'precio_venta' => $detalle['precio_venta'] ?? null,
+                'monto_parcial' => $detalle['monto_parcial'] ?? null,
                 'uuid_local' => $detalle['uuid_local'] ?? null,
                 'is_synced' => true,
             ]);
@@ -66,6 +68,7 @@ class EloquentCosechaEnvioRepository implements CosechaEnvioRepositoryInterface
     {
         return (float) $this->model->where('campana_id', $campanaId)
             ->where('estado', 'liquidado')
+            ->where('cobrado', true)
             ->sum('monto_neto_final');
     }
 

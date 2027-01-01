@@ -86,6 +86,17 @@ class SyncController extends Controller
         ]);
     }
 
+    public function eliminar(BulkSyncRequest $request): JsonResponse
+    {
+        $result = $this->syncService->eliminar(Auth::id(), $request->registros);
+
+        return response()->json([
+            'success' => true,
+            'data' => $result,
+            'message' => count($result['confirmados']) . ' de ' . count($request->registros) . ' registros eliminados.',
+        ]);
+    }
+
     public function evidencias(UploadEvidenciaRequest $request): JsonResponse
     {
         $result = $this->syncService->uploadEvidencia(

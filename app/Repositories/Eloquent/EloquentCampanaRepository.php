@@ -68,6 +68,7 @@ class EloquentCampanaRepository implements CampanaRepositoryInterface
 
         $totalIngresosLiquidados = $campana->cosechasEnvios()
             ->where('estado', 'liquidado')
+            ->where('cobrado', true)
             ->sum('monto_neto_final');
 
         $totalEgresos = $campana->transaccionesFinancieras()

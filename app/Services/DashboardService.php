@@ -25,7 +25,7 @@ class DashboardService
             ->where('tipo', 'ingreso')
             ->where('estado_pago', 'pagado')
             ->whereNull('cosecha_envio_id')
-            ->sum('monto') + $campana->cosechasEnvios()->where('estado', 'liquidado')->sum('monto_neto_final');
+            ->sum('monto') + $campana->cosechasEnvios()->where('estado', 'liquidado')->where('cobrado', true)->sum('monto_neto_final');
 
         $cuentasPorCobrar = $campana->transaccionesFinancieras()
             ->where('estado_pago', 'por_cobrar')

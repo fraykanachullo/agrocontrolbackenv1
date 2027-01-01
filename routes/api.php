@@ -91,6 +91,7 @@ Route::prefix('v1')->group(function () {
         // ---------- SINCRONIZACIÓN (Offline-First) ----------
         Route::prefix('sync')->middleware('registrar.dispositivo')->group(function () {
             Route::post('/campanas', [SyncController::class, 'campanas']);
+            Route::post('/eliminar', [SyncController::class, 'eliminar']);
             Route::post('/actividades', [SyncController::class, 'actividades']);
             Route::post('/transacciones', [SyncController::class, 'transacciones']);
             Route::post('/cosechas-envios', [SyncController::class, 'cosechas']);

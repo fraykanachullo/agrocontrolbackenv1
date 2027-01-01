@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ActividadDiaria;
 use App\Models\Campana;
 use App\Models\CosechaEnvio;
+use App\Models\EvidenciaFoto;
 use App\Models\SyncRechazo;
 use App\Models\TransaccionFinanciera;
 use App\Repositories\Contracts\ActividadRepositoryInterface;
@@ -49,6 +50,7 @@ class SyncService
                     'longitud' => $registro['longitud'] ?? null,
                     'estado' => $registro['estado'] ?? 'activa',
                     'fecha_inicio' => $registro['fecha_inicio'] ?? now()->toDateString(),
+                    'fecha_cierre' => $registro['fecha_cierre'] ?? null,
                     'is_synced' => true,
                 ];
 
@@ -218,26 +220,32 @@ class SyncService
                     'cantidad_unidades' => $registro['cantidad_unidades'],
                     'conductor' => $registro['conductor'] ?? null,
                     'mercado_destino' => $registro['mercado_destino'] ?? null,
-                    'estado' => $registro['estado'] ?? 'pendiente_de_liquidacion',
+                    'estado' => self::normalizarEstadoEnvio($registro['estado'] ?? null),
                     'precio_unitario' => $registro['precio_unitario'] ?? null,
                     'descuentos_logistica' => $registro['descuentos_logistica'] ?? null,
                     'monto_neto_final' => $registro['monto_neto_final'] ?? null,
                     'fecha_envio' => $registro['fecha_envio'],
                     'fecha_liquidacion' => $registro['fecha_liquidacion'] ?? null,
+                    'fecha_salida' => $registro['fecha_salida'] ?? null,
+                    'fecha_recepcion' => $registro['fecha_recepcion'] ?? null,
+                    'fecha_cobro' => $registro['fecha_cobro'] ?? null,
+                    'cobrado' => (bool) ($registro['cobrado'] ?? true),
                     'is_synced' => true,
                 ];
 
                 self::exigirNoNegativos($registro, ['total_bultos', 'peso_total_kg', 'cantidad_unidades', 'precio_unitario', 'descuentos_logistica']);
                 foreach ($registro['detalles'] ?? [] as $detalle) {
-                    self::exigirNoNegativos($detalle, ['cantidad_bultos', 'peso_promedio_bulto_kg', 'peso_kg']);
+                    self::exigirNoNegativos($detalle, ['cantidad_bultos', 'peso_promedio_bulto_kg', 'peso_kg', 'precio_venta']);
                 }
 
                 $this->asegurarUuidDelUsuario(CosechaEnvio::class, $registro['uuid_local']);
                 $cosecha = $this->cosechaRepo->findOrCreateByUuid($registro['uuid_local'], $data);
 
-                if (!empty($registro['detalles'])) {
+                // Una lista vacía también cuenta: el agricultor quitó todo el detalle.
+                if (is_array($registro['detalles'] ?? null)) {
                     $this->cosechaRepo->syncDetalles($cosecha, $registro['detalles']);
                 }
+                $this->actualizarIngresoDelEnvio($cosecha);
 
                 DB::commit();
 
@@ -247,6 +255,81 @@ class SyncService
                 ];
             } catch (\Throwable $e) {
                 DB::rollBack();
+                $rechazados[] = [
+                    'uuid_local' => $registro['uuid_local'],
+                    'error' => self::mensajeParaLaApp($e),
+                ];
+                $this->registrarRechazo($userId, __FUNCTION__, $registro['uuid_local'] ?? null, $e);
+            }
+        }
+
+        return compact('confirmados', 'rechazados');
+    }
+
+    /** La app llama "pendiente" y "entregado" a los estados del envío. */
+    private static function normalizarEstadoEnvio(?string $estado): string
+    {
+        return match ($estado) {
+            null, 'pendiente' => 'pendiente_de_liquidacion',
+            'entregado' => 'liquidado',
+            default => $estado,
+        };
+    }
+
+    /** El ingreso automático de la venta sigue siempre a su envío: mismo monto, fecha y cobro. */
+    private function actualizarIngresoDelEnvio(CosechaEnvio $envio): void
+    {
+        if ($envio->estado !== 'liquidado') {
+            TransaccionFinanciera::where('cosecha_envio_id', $envio->id)->delete();
+
+            return;
+        }
+
+        TransaccionFinanciera::updateOrCreate(['cosecha_envio_id' => $envio->id], [
+            'campana_id' => $envio->campana_id,
+            'tipo' => 'ingreso',
+            'monto' => $envio->monto_neto_final ?? 0,
+            'descripcion' => $envio->tipo_venta === 'parcela' ? 'Venta directa en parcela' : "Liquidación envío a {$envio->mercado_destino}",
+            'fecha' => $envio->fecha_liquidacion ?? $envio->fecha_envio,
+            'estado_pago' => $envio->cobrado ? 'pagado' : 'por_cobrar',
+            'is_synced' => false,
+        ]);
+    }
+
+    /**
+     * Borra lo que el agricultor borró en su teléfono, con sus fotos. Si el registro
+     * no existe (nunca subió o ya se borró) también se confirma: el resultado es el mismo.
+     */
+    public function eliminar(int $userId, array $registros): array
+    {
+        $confirmados = [];
+        $rechazados = [];
+
+        foreach ($registros as $registro) {
+            try {
+                [$modelo, $relacion] = match ($registro['tabla'] ?? null) {
+                    'actividades' => [ActividadDiaria::class, 'actividad'],
+                    'transacciones' => [TransaccionFinanciera::class, 'transaccion'],
+                    default => throw new \Exception('Este tipo de registro no se puede borrar.'),
+                };
+
+                $fotos = DB::transaction(function () use ($modelo, $relacion, $registro) {
+                    $this->asegurarUuidDelUsuario($modelo, $registro['uuid_local']);
+                    $fila = $modelo::where('uuid_local', $registro['uuid_local'])->first();
+                    if ($fila === null) {
+                        return [];
+                    }
+                    $evidencias = EvidenciaFoto::where('relacion_tipo', $relacion)->where('relacion_id', $fila->id);
+                    $rutas = $evidencias->pluck('ruta_archivo')->all();
+                    $evidencias->delete();
+                    $fila->delete();
+
+                    return $rutas;
+                });
+                Storage::disk('public')->delete($fotos);
+
+                $confirmados[] = ['uuid_local' => $registro['uuid_local'], 'id_remoto' => null];
+            } catch (\Throwable $e) {
                 $rechazados[] = [
                     'uuid_local' => $registro['uuid_local'],
                     'error' => self::mensajeParaLaApp($e),

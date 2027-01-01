@@ -45,6 +45,8 @@ class CosechaEnvioResource extends JsonResource
             'monto_neto_final' => $this->monto_neto_final ? (float) $this->monto_neto_final : null,
             'fecha_envio' => $this->fecha_envio?->format('Y-m-d'),
             'fecha_liquidacion' => $this->fecha_liquidacion?->format('Y-m-d'),
+            'fecha_cobro' => $this->fecha_cobro?->format('Y-m-d'),
+            'cobrado' => (bool) ($this->cobrado ?? true),
             'detalles' => $detalles,
             'created_at' => $this->created_at,
         ];

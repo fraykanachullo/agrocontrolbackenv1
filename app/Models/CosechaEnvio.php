@@ -28,6 +28,10 @@ class CosechaEnvio extends Model
         'monto_neto_final',
         'fecha_envio',
         'fecha_liquidacion',
+        'fecha_salida',
+        'fecha_recepcion',
+        'fecha_cobro',
+        'cobrado',
         'uuid_local',
         'is_synced'
     ];
@@ -41,6 +45,10 @@ class CosechaEnvio extends Model
         'monto_neto_final' => 'decimal:2',
         'fecha_envio' => 'date',
         'fecha_liquidacion' => 'date',
+        'fecha_salida' => 'date',
+        'fecha_recepcion' => 'date',
+        'fecha_cobro' => 'date',
+        'cobrado' => 'boolean',
         'is_synced' => 'boolean'
     ];
 
