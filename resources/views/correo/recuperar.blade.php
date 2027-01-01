@@ -9,7 +9,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;">
-<tr><td style="background:#047857;border-radius:12px 12px 0 0;padding:20px 28px;color:#ffffff;font-size:20px;font-weight:bold;">AgroControl</td></tr>
+<tr><td style="background:#047857;border-radius:12px 12px 0 0;padding:20px 28px;color:#ffffff;font-size:20px;font-weight:bold;"><img src="{{ config('app.url') }}/img/agrocontrol-logo.png" width="36" height="36" alt="" style="vertical-align:middle;margin-right:10px;border-radius:8px;">AgroControl</td></tr>
 <tr><td style="padding:28px;font-size:16px;line-height:1.5;">
     <p style="margin:0 0 16px;">Hola, {{ $nombre }}:</p>
     <p style="margin:0 0 16px;">Recibimos un pedido para cambiar la contraseña de tu cuenta. Este es tu código:</p>
